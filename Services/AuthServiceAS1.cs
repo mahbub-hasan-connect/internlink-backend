@@ -22,6 +22,14 @@ namespace InternLink.Api.Services
 
         public async Task<string> RegisterAsync(string name, string email, string password, UserRole role)
         {
+            // Public registration only allows Student or Recruiter. The role comes from the client,
+            // so without this check anyone could send role = Admin and get full admin access.
+            // Admin accounts must be created directly in the database by an existing admin/operator.
+            if (role != UserRole.Student && role != UserRole.Recruiter)
+            {
+                throw new Exception("Only Student or Recruiter accounts can be registered");
+            }
+
             // একই email দিয়ে আগে থেকে user আছে কিনা check করা — duplicate registration ঠেকাতে
             var existingUser = await _userRepository.GetByEmailAsync(email);
             if (existingUser != null)
