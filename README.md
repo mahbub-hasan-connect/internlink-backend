@@ -1,6 +1,6 @@
 # InternLink — Backend API
 
-InternLink is a full-stack internship-matching platform that connects students with recruiters through automated resume/profile data, a real-time application tracker, and an AI-driven skill-match score. This repository contains the backend REST API.
+InternLink is a full-stack internship-matching platform that connects students with recruiters through student profiles, an application status tracker, and a skill-match score. This repository contains the backend REST API.
 
 **Frontend repo:** [internlink-frontend](https://github.com/mahbub-hasan-connect/internlink-frontend)
 
@@ -10,9 +10,9 @@ InternLink is a full-stack internship-matching platform that connects students w
 - Student profile management (skills, resume data, tech stack)
 - Job posting creation and management for recruiters, with ownership checks
 - Application workflow with status tracking (Applied → Shortlisted → Interview → Offered / Hired / Rejected)
-- AI-based skill-match scoring between a student's profile and a job posting's required skills
-- Real-time in-app notifications on application status changes and recruiter messages
-- Admin panel endpoints for platform moderation (verifying recruiters, managing users)
+- Skill-match score: percentage of a job posting's required skills found in the student's listed skills
+- In-app notifications on application status changes and recruiter messages (stored in the database, loaded when the page is opened)
+- Admin endpoints to list users and suspend/reactivate accounts (suspended users cannot log in)
 - CSV export of applicants for a job posting
 
 ## Tech Stack
@@ -65,11 +65,21 @@ Migrations/    → EF Core migrations
 
 ## Authentication & Authorization
 
-Every protected endpoint requires a `Bearer` JWT token (obtained from `/api/auth/login`). Role checks are enforced server-side via `[Authorize(Roles = "...")]`, so access control cannot be bypassed from the client.
+Every protected endpoint requires a `Bearer` JWT token (obtained from `POST /api/AuthControllerAC1/login`). Role checks are enforced server-side via `[Authorize(Roles = "...")]`, so access control cannot be bypassed from the client.
 
-## AI Skill-Match Scoring
+Public registration only creates **Student** or **Recruiter** accounts. Admin accounts are not created through the API; create one directly in the database (set `Role` = 2 on an existing user).
 
-Match scores are calculated by comparing a student's listed tech stack against a job posting's required skills (case-insensitive, overlap-based percentage). See `Services/SkillMatchServiceSMS1.cs`.
+## Skill-Match Scoring
+
+The match score is a simple rule-based overlap, not machine learning: both skill lists are split on commas, trimmed and lower-cased, and the score is `matching required skills / total required skills × 100`. It also returns the matching and missing skills. See `Services/SkillMatchServiceSMS1.cs`.
+
+Limitation: it only matches exact skill names, so `JS` and `JavaScript` count as different skills.
+
+## Known limitations
+
+- No automated tests, Docker setup, or CI yet.
+- Not deployed; runs locally only.
+- A suspended user's existing token stays valid until it expires (24 hours).
 
 ## Author
 
