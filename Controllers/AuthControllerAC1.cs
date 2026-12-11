@@ -51,7 +51,16 @@ namespace InternLink.Api.Controllers
         [HttpPost("login")]
         public async Task<IActionResult> Login([FromBody] LoginRequestLR1 request)
         {
-            var token = await _authService.LoginAsync(request.Email, request.Password);
+            string? token;
+            try
+            {
+                token = await _authService.LoginAsync(request.Email, request.Password);
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                // Correct password, but the account is suspended by an admin
+                return StatusCode(403, new { message = ex.Message });
+            }
 
             if (token == null)
             {

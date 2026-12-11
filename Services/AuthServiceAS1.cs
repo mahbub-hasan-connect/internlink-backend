@@ -67,6 +67,14 @@ namespace InternLink.Api.Services
                 return null;
             }
 
+            // Suspended users (IsActive = false, set from the Admin panel) must not get a new token.
+            // Checked only after the password is verified, so a wrong password never reveals
+            // whether an account is suspended.
+            if (!user.IsActive)
+            {
+                throw new UnauthorizedAccessException("This account has been suspended. Please contact the admin.");
+            }
+
             return GenerateJwtToken(user);
         }
 
