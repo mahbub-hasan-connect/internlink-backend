@@ -1,13 +1,16 @@
 ﻿using InternLink.Api.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace InternLink.Api.Controllers
 {
-    // Module 5: AI Skill-Match Engine
-    // এখানে কোনো [Authorize] বসাইনি ইচ্ছাকৃতভাবে — কারণ Student নিজের match % দেখতে চাইবে,
-    // ভবিষ্যতে চাইলে [Authorize(Roles = "Student")] যোগ করা যাবে সহজেই
+    // Module 5: Skill-Match score (overlap of the student's skills with the posting's required skills)
+    // Only a logged-in Student can call this, and only for their own profile:
+    // the student id is read from the JWT, never from the URL, so one user cannot read another user's skills.
     [ApiController]
     [Route("api/[controller]")]
+    [Authorize(Roles = "Student")]
     public class MatchControllerMTC1 : ControllerBase
     {
         private readonly ISkillMatchServiceSMS1 _matchService;
@@ -17,12 +20,13 @@ namespace InternLink.Api.Controllers
             _matchService = matchService;
         }
 
-        // GET /api/MatchControllerMTC1/5/3 — Student (User Id: 5) আর Job Posting (Id: 3)-এর মধ্যে match % বের করা
-        [HttpGet("{studentUserId}/{jobPostingId}")]
-        public async Task<IActionResult> GetMatch(int studentUserId, int jobPostingId)
+        // GET /api/MatchControllerMTC1/3 — logged-in student's match % for Job Posting 3
+        [HttpGet("{jobPostingId}")]
+        public async Task<IActionResult> GetMatch(int jobPostingId)
         {
             try
             {
+                var studentUserId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
                 var result = await _matchService.CalculateMatchAsync(studentUserId, jobPostingId);
                 return Ok(result);
             }
